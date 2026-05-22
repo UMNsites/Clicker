@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UMN Clicker — United Melon Nations</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&family=Fira+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07130a;--bg2:#091508;--surface:#0d1f11;--surface2:#132918;--surface3:#1a3520;
+  --border:rgba(80,210,80,0.1);--border2:rgba(80,210,80,0.22);--border3:rgba(80,210,80,0.4);
+  --green:#3ecf5c;--green2:#28a845;--lime:#b8f030;--neon:#60ff70;
+  --red:#f05040;--gold:#ffcc30;--gold2:#ff9e00;--amber:#ffb700;
+  --white:#dffce5;--muted:#2e5535;--muted2:#5c9965;--text:#aaded0;
+  --panel:220px;--panel-r:210px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:'Nunito',sans-serif;
+  background:var(--bg);color:var(--white);
+  display:flex;flex-direction:column;height:100vh;
+  overflow:hidden;position:relative;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 60% 80% at 20% 110%,rgba(62,207,92,0.07) 0%,transparent 65%),
+    radial-gradient(ellipse 50% 50% at 85% -10%,rgba(184,240,48,0.04) 0%,transparent 60%),
+    repeating-linear-gradient(110deg,transparent,transparent 60px,rgba(62,207,92,0.008) 60px,rgba(62,207,92,0.008) 61px);
+  pointer-events:none;z-index:0;
+}
+#particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+#particles span{position:absolute;opacity:0;animation:rise linear infinite;}
+@keyframes rise{
+  0%{transform:translateY(0) rotate(0deg) scale(0.4);opacity:0;}
+  8%{opacity:0.5;}88%{opacity:0.2;}
+  100%{transform:translateY(-100vh) rotate(540deg) scale(1.1);opacity:0;}
+}
+
+/* ═══════════════ LAYOUT ═══════════════ */
+#app{display:flex;height:100vh;position:relative;z-index:1;}
+
+/* ═══════════════ LEFT PANEL ═══════════════ */
+#panel-left{
+  width:var(--panel);flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--border2);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.panel-tab-row{
+  display:flex;flex-shrink:0;
+  border-bottom:1px solid var(--border2);
+}
+.panel-tab{
+  flex:1;padding:8px 4px;text-align:center;
+  font-family:'Bebas Neue',cursive;font-size:12px;letter-spacing:1.5px;
+  color:var(--muted2);cursor:pointer;border-bottom:2px solid transparent;
+  transition:all 0.15s;
+}
+.panel-tab.active{color:var(--lime);border-bottom-color:var(--lime);}
+.panel-content{flex:1;overflow-y:auto;padding:8px;}
+.panel-content::-webkit-scrollbar{width:3px;}
+.panel-content::-webkit-scrollbar-thumb{background:rgba(80,210,80,0.25);border-radius:2px;}
+
+/* BUILDING ITEMS */
+.building-item{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:12px;padding:9px 11px;margin-bottom:7px;
+  cursor:pointer;transition:all 0.12s;position:relative;overflow:hidden;
+}
+.building-item::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(62,207,92,0.03),transparent);pointer-events:none;}
+.building-item:hover:not(.locked){border-color:var(--green);background:var(--surface3);transform:translateX(2px);}
+.building-item.locked{opacity:0.35;cursor:not-allowed;}
+.building-item.can-afford{border-color:rgba(184,240,48,0.4);box-shadow:0 0 8px rgba(184,240,48,0.08);}
+.bi-top{display:flex;align-items:center;gap:7px;margin-bottom:3px;}
+.bi-icon{font-size:20px;line-height:1;flex-shrink:0;}
+.bi-name{font-family:'Bebas Neue',cursive;font-size:13px;color:var(--white);letter-spacing:0.5px;line-height:1.2;flex:1;}
+.bi-count{font-family:'Fira Mono',monospace;font-size:15px;color:var(--lime);min-width:22px;text-align:right;font-weight:500;}
+.bi-desc{font-size:9.5px;color:var(--muted2);line-height:1.35;margin-bottom:4px;}
+.bi-cost{display:flex;align-items:center;gap:3px;font-family:'Fira Mono',monospace;font-size:12px;color:var(--gold);}
+.bi-mps{font-size:9px;color:var(--muted2);margin-left:auto;}
+.bi-progress{height:2px;background:var(--border);border-radius:1px;margin-top:5px;overflow:hidden;}
+.bi-progress-bar{height:100%;background:linear-gradient(90deg,var(--green2),var(--lime));border-radius:1px;transition:width 0.3s;}
+
+/* ═══════════════ CENTER ═══════════════ */
+#center{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;overflow:hidden;min-width:0;
+}
+#topbar{
+  width:100%;padding:9px 16px;
+  background:var(--surface);border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;gap:8px;flex-wrap:wrap;
+}
+.logo-umn{
+  font-family:'Bebas Neue',cursive;font-size:24px;letter-spacing:3px;
+  background:linear-gradient(130deg,var(--lime),var(--green),var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.stat-cluster{display:flex;gap:12px;align-items:center;}
+.stat-block{text-align:center;min-width:60px;}
+.stat-val{font-family:'Bebas Neue',cursive;font-size:20px;color:var(--gold);line-height:1;letter-spacing:1px;}
+.stat-label{font-size:8.5px;color:var(--muted2);letter-spacing:2px;font-weight:800;margin-top:1px;}
+.stat-sep{width:1px;height:28px;background:var(--border2);}
+.prestige-btn{
+  padding:6px 14px;border-radius:50px;border:1px solid rgba(255,204,48,0.4);
+  background:rgba(255,204,48,0.08);
+  font-family:'Bebas Neue',cursive;font-size:13px;color:var(--gold);letter-spacing:1.5px;
+  cursor:pointer;transition:all 0.15s;
+}
+.prestige-btn:hover{background:rgba(255,204,48,0.18);border-color:var(--gold);}
+.prestige-btn.locked{opacity:0.3;cursor:not-allowed;}
+
+/* CLICK AREA */
+#click-area{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:10px;width:100%;padding:14px 0;
+  position:relative;
+}
+#golden-melon-btn{
+  position:absolute;right:20px;top:20px;
+  font-size:36px;cursor:pointer;
+  animation:wobble 0.4s ease infinite alternate;
+  filter:drop-shadow(0 0 12px rgba(255,204,48,0.7));
+  display:none;z-index:10;
+}
+@keyframes wobble{from{transform:rotate(-10deg) scale(0.9);}to{transform:rotate(10deg) scale(1.1);}}
+#progress-wrap{
+  width:88%;max-width:340px;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:50px;overflow:hidden;position:relative;height:20px;flex-shrink:0;
+}
+#progress-bar{
+  height:100%;
+  background:linear-gradient(90deg,var(--green2),var(--lime),var(--gold));
+  border-radius:50px;transition:width 0.4s ease;
+  box-shadow:0 0 10px rgba(184,240,48,0.35);width:0%;
+}
+#progress-label{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Fira Mono',monospace;font-size:10px;color:var(--white);
+  text-shadow:0 1px 3px rgba(0,0,0,0.7);letter-spacing:0.5px;font-weight:500;
+}
+#char-wrap{position:relative;cursor:pointer;user-select:none;}
+#main-char{
+  font-size:96px;line-height:1;display:block;text-align:center;
+  transition:transform 0.08s cubic-bezier(0.34,1.56,0.64,1);
+  filter:drop-shadow(0 0 24px rgba(62,207,92,0.35));
+}
+#main-char.pop{transform:scale(0.84) rotate(-5deg);}
+#char-name{font-family:'Bebas Neue',cursive;font-size:16px;color:var(--muted2);text-align:center;margin-top:2px;letter-spacing:2px;}
+#char-title{font-size:10px;color:var(--muted);text-align:center;font-weight:800;letter-spacing:3px;margin-top:1px;}
+.click-pop{
+  position:absolute;font-family:'Bebas Neue',cursive;font-size:20px;
+  color:var(--lime);pointer-events:none;letter-spacing:1px;
+  text-shadow:0 0 8px rgba(184,240,48,0.5);
+  animation:popUp 0.85s ease forwards;z-index:100;white-space:nowrap;
+}
+@keyframes popUp{
+  0%{transform:translateY(0) scale(0.7);opacity:1;}
+  55%{transform:translateY(-44px) scale(1.05);opacity:1;}
+  100%{transform:translateY(-80px) scale(0.8);opacity:0;}
+}
+#combo-display{
+  font-family:'Bebas Neue',cursive;font-size:13px;letter-spacing:2px;
+  color:var(--amber);min-height:18px;text-align:center;transition:all 0.2s;
+}
+#milestone-log{
+  font-size:9.5px;color:var(--muted2);font-weight:700;letter-spacing:1px;
+  text-align:center;min-height:14px;padding:0 20px;
+}
+#bottom-stats{
+  width:100%;padding:7px 16px;
+  background:var(--surface);border-top:1px solid var(--border2);
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;flex-shrink:0;
+}
+.bstat{font-size:10.5px;color:var(--muted2);font-weight:700;}
+.bstat span{color:var(--green);font-family:'Fira Mono',monospace;font-size:12px;}
+
+/* ═══════════════ RIGHT PANEL ═══════════════ */
+#panel-right{
+  width:var(--panel-r);flex-shrink:0;
+  background:var(--surface);border-left:1px solid var(--border2);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.rpanel-tabs{display:flex;flex-shrink:0;border-bottom:1px solid var(--border2);}
+.rpanel-tab{
+  flex:1;padding:8px 4px;text-align:center;
+  font-family:'Bebas Neue',cursive;font-size:11px;letter-spacing:1.5px;
+  color:var(--muted2);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;
+}
+.rpanel-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+#right-content{flex:1;overflow-y:auto;padding:8px;}
+#right-content::-webkit-scrollbar{width:3px;}
+#right-content::-webkit-scrollbar-thumb{background:rgba(255,204,48,0.2);border-radius:2px;}
+
+/* UPGRADE ITEMS */
+.upg-item{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:11px;padding:8px 10px;margin-bottom:6px;
+  cursor:pointer;display:flex;align-items:flex-start;gap:7px;
+  transition:all 0.12s;position:relative;overflow:hidden;
+}
+.upg-item:hover:not(.bought):not(.locked){border-color:var(--gold);background:var(--surface3);}
+.upg-item.bought{opacity:0.2;cursor:not-allowed;}
+.upg-item.locked{opacity:0.28;cursor:not-allowed;}
+.upg-item.can-afford:not(.bought):not(.locked){border-color:rgba(255,204,48,0.45);box-shadow:0 0 8px rgba(255,204,48,0.1);}
+.upg-icon{font-size:20px;flex-shrink:0;line-height:1;}
+.upg-info{flex:1;min-width:0;}
+.upg-name{font-family:'Bebas Neue',cursive;font-size:12px;color:var(--white);letter-spacing:0.5px;line-height:1.3;}
+.upg-desc{font-size:9px;color:var(--muted2);line-height:1.3;margin-top:1px;}
+.upg-cost{font-family:'Fira Mono',monospace;font-size:10.5px;color:var(--gold);margin-top:2px;font-weight:500;}
+.upg-item.bought .upg-name::after{content:' ✓';color:var(--green);}
+
+/* ACHIEVEMENT ITEMS */
+.ach-item{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:11px;padding:8px 10px;margin-bottom:6px;
+  display:flex;align-items:flex-start;gap:7px;
+  opacity:0.32;transition:all 0.3s;
+}
+.ach-item.earned{opacity:1;border-color:rgba(255,204,48,0.35);background:rgba(255,204,48,0.05);}
+.ach-icon{font-size:20px;flex-shrink:0;}
+.ach-name{font-family:'Bebas Neue',cursive;font-size:12px;color:var(--gold);letter-spacing:0.5px;}
+.ach-desc{font-size:9px;color:var(--muted2);line-height:1.3;margin-top:1px;}
+.ach-bonus{font-size:9px;color:var(--lime);margin-top:1px;font-weight:700;}
+
+/* STATS PANEL */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);}
+.stat-row:last-child{border:none;}
+.stat-row-label{font-size:10px;color:var(--muted2);font-weight:700;letter-spacing:0.5px;}
+.stat-row-val{font-family:'Fira Mono',monospace;font-size:11px;color:var(--green);font-weight:500;}
+.stats-section-head{font-family:'Bebas Neue',cursive;font-size:11px;letter-spacing:2px;color:var(--muted);padding:8px 0 3px;border-bottom:1px solid var(--border2);margin-bottom:2px;}
+
+/* NEWS */
+#news-area{border-top:1px solid var(--border2);padding:8px 10px;flex-shrink:0;}
+#news-label{font-size:8px;letter-spacing:2.5px;color:var(--muted);font-weight:800;margin-bottom:3px;}
+#news-ticker{font-size:10.5px;color:var(--muted2);line-height:1.4;font-style:italic;min-height:28px;}
+
+/* OVERLAYS */
+#toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:50px;padding:9px 22px;
+  font-family:'Bebas Neue',cursive;font-size:15px;letter-spacing:1px;
+  z-index:999;transition:transform 0.25s,opacity 0.25s;
+  opacity:0;white-space:nowrap;pointer-events:none;
+}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+#toast.good{border-color:var(--green);color:var(--green);}
+#toast.great{border-color:var(--lime);color:var(--lime);}
+#toast.epic{border-color:var(--gold);color:var(--gold);}
+#toast.golden{border-color:#ff9e00;color:#ff9e00;}
+#milestone-popup{
+  position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-120px);
+  background:var(--surface2);border:1px solid var(--gold);border-radius:18px;
+  padding:12px 24px;text-align:center;
+  font-family:'Bebas Neue',cursive;font-size:15px;color:var(--gold);letter-spacing:1px;
+  z-index:500;transition:transform 0.35s cubic-bezier(0.16,1,0.3,1),opacity 0.25s;
+  opacity:0;pointer-events:none;box-shadow:0 6px 28px rgba(255,204,48,0.18);
+  white-space:nowrap;
+}
+#milestone-popup.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+/* WIN SCREEN */
+#win-screen{
+  display:none;position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,0.93);
+  align-items:center;justify-content:center;
+  overflow-y:auto;
+}
+#win-screen.show{display:flex;}
+.win-box{
+  background:var(--surface);border:2px solid var(--gold);border-radius:24px;
+  padding:36px 40px;max-width:500px;width:92%;text-align:center;
+  box-shadow:0 0 80px rgba(255,204,48,0.25);
+  animation:winIn 0.5s cubic-bezier(0.16,1,0.3,1);margin:20px auto;
+}
+@keyframes winIn{from{transform:scale(0.82);opacity:0;}to{transform:scale(1);opacity:1;}}
+.win-melon{font-size:72px;animation:spin 3s linear infinite;display:block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.win-title{
+  font-family:'Bebas Neue',cursive;font-size:44px;letter-spacing:4px;
+  background:linear-gradient(135deg,var(--lime),var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin:10px 0 6px;
+}
+.win-sub{font-size:13.5px;color:var(--muted2);line-height:1.8;margin-bottom:18px;}
+.win-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 22px;}
+.win-stat{background:var(--surface2);border-radius:11px;padding:11px;border:1px solid var(--border2);}
+.win-stat-val{font-family:'Bebas Neue',cursive;font-size:22px;color:var(--gold);letter-spacing:1px;}
+.win-stat-label{font-size:9.5px;color:var(--muted2);font-weight:700;letter-spacing:1px;}
+.win-btn{
+  padding:13px 34px;border-radius:50px;border:none;
+  background:linear-gradient(135deg,var(--green2),var(--lime));
+  font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:2px;color:#07130a;
+  cursor:pointer;transition:all 0.18s;box-shadow:0 5px 22px rgba(62,207,92,0.4);
+}
+.win-btn:hover{transform:scale(1.04);box-shadow:0 8px 30px rgba(62,207,92,0.6);}
+
+/* PRESTIGE SCREEN */
+#prestige-screen{
+  display:none;position:fixed;inset:0;z-index:1900;
+  background:rgba(0,0,0,0.9);align-items:center;justify-content:center;overflow-y:auto;
+}
+#prestige-screen.show{display:flex;}
+.prestige-box{
+  background:var(--surface);border:2px solid var(--amber);border-radius:24px;
+  padding:32px 36px;max-width:460px;width:92%;text-align:center;
+  box-shadow:0 0 70px rgba(255,183,0,0.2);animation:winIn 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.prestige-title{
+  font-family:'Bebas Neue',cursive;font-size:36px;letter-spacing:3px;
+  color:var(--amber);margin:10px 0;
+}
+.prestige-desc{font-size:12.5px;color:var(--muted2);line-height:1.7;margin-bottom:18px;}
+.prestige-reward{
+  background:rgba(255,183,0,0.08);border:1px solid rgba(255,183,0,0.3);
+  border-radius:12px;padding:12px;margin-bottom:16px;
+  font-family:'Bebas Neue',cursive;font-size:18px;color:var(--amber);letter-spacing:1px;
+}
+.prestige-btns{display:flex;gap:10px;justify-content:center;}
+.pres-confirm{
+  padding:11px 28px;border-radius:50px;border:none;
+  background:linear-gradient(135deg,var(--amber),var(--gold));
+  font-family:'Bebas Neue',cursify:cursive;font-size:17px;letter-spacing:1.5px;color:#1a0a00;
+  cursor:pointer;transition:all 0.15s;
+}
+.pres-cancel{
+  padding:11px 22px;border-radius:50px;
+  border:1px solid var(--border2);background:transparent;
+  font-family:'Bebas Neue',cursive;font-size:17px;letter-spacing:1.5px;color:var(--muted2);
+  cursor:pointer;transition:all 0.15s;
+}
+.pres-confirm:hover{transform:scale(1.03);}
+.pres-cancel:hover{color:var(--white);}
+
+/* GOLDEN MELON OVERLAY */
+#golden-overlay{
+  display:none;position:fixed;inset:0;z-index:1800;
+  background:rgba(0,0,0,0.75);align-items:center;justify-content:center;
+  animation:fadeIn 0.3s;
+}
+#golden-overlay.show{display:flex;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.golden-box{
+  background:var(--surface);border:2px solid var(--amber);border-radius:20px;
+  padding:28px 32px;max-width:380px;width:90%;text-align:center;
+  box-shadow:0 0 60px rgba(255,183,0,0.3);animation:winIn 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+.golden-emoji{font-size:60px;animation:wobble 0.3s ease infinite alternate;}
+.golden-title{font-family:'Bebas Neue',cursive;font-size:30px;letter-spacing:2px;color:var(--amber);margin:8px 0 4px;}
+.golden-desc{font-size:12px;color:var(--muted2);line-height:1.6;margin-bottom:16px;}
+.golden-btn{
+  padding:11px 26px;border-radius:50px;border:none;
+  background:linear-gradient(135deg,var(--amber),var(--gold));
+  font-family:'Bebas Neue',cursive;font-size:18px;letter-spacing:2px;color:#1a0a00;
+  cursor:pointer;transition:all 0.15s;
+}
+.golden-btn:hover{transform:scale(1.04);}
+
+/* RESPONSIVE */
+@media(max-width:720px){:root{--panel:160px;--panel-r:160px;}#main-char{font-size:70px;}}
+@media(max-width:500px){#panel-left{display:none;}#panel-right{display:none;}}
+</style>
+</head>
+<body>
+<div id="particles"></div>
+
+<!-- OVERLAYS -->
+<div id="win-screen">
+  <div class="win-box">
+    <span class="win-melon">🍉</span>
+    <div class="win-title">UMN VICTORY!</div>
+    <div class="win-sub">
+      <strong>The Great Menarch Macsen Jones</strong> has declared the<br>
+      United Melon Nations a fully sovereign superpower.<br><br>
+      You reached <strong>1,000 Citizens</strong> — the UMN's founding goal.<br>
+      The national anthem <em>"Melon Toe Pens"</em> rings across all 11 properties.
+    </div>
+    <div class="win-stats" id="win-stats"></div>
+    <button class="win-btn" onclick="restartGame()">🌱 Play Again</button>
+  </div>
+</div>
+
+<div id="prestige-screen">
+  <div class="prestige-box">
+    <div style="font-size:52px">⭐</div>
+    <div class="prestige-title">PRESTIGE RESET</div>
+    <div class="prestige-desc">
+      Reset your empire in exchange for a permanent <strong style="color:var(--amber)">Prestige Star</strong>.<br>
+      Each star gives a <strong style="color:var(--amber)">+25% global multiplier</strong> — forever.
+    </div>
+    <div class="prestige-reward" id="prestige-reward-text">⭐ Star #1 — +25% permanent bonus</div>
+    <div class="prestige-btns">
+      <button class="pres-confirm" onclick="confirmPrestige()">✨ Prestige Now</button>
+      <button class="pres-cancel" onclick="closePrestige()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="golden-overlay">
+  <div class="golden-box">
+    <div class="golden-emoji">🌟</div>
+    <div class="golden-title">GOLDEN MELON!</div>
+    <div class="golden-desc" id="golden-desc">A rare Golden Melon has appeared!<br>Click it for a massive bonus!</div>
+    <button class="golden-btn" onclick="claimGolden()">🍉 Claim Bonus!</button>
+  </div>
+</div>
+
+<div id="milestone-popup"></div>
+<div id="toast"></div>
+
+<div id="app">
+
+  <!-- LEFT: BUILDINGS -->
+  <div id="panel-left">
+    <div class="panel-tab-row">
+      <div class="panel-tab active" onclick="switchLeftTab('buildings')" id="ltab-buildings">🏗 BUILDINGS</div>
+      <div class="panel-tab" onclick="switchLeftTab('boosts')" id="ltab-boosts">⚡ BOOSTS</div>
+    </div>
+    <div class="panel-content" id="buildings-content"></div>
+    <div class="panel-content" id="boosts-content" style="display:none"></div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="center">
+    <div id="topbar">
+      <div class="logo-umn">🍉 UMN</div>
+      <div class="stat-cluster">
+        <div class="stat-block">
+          <div class="stat-val" id="stat-melons">0</div>
+          <div class="stat-label">MELONS</div>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat-block">
+          <div class="stat-val" id="stat-citizens">0</div>
+          <div class="stat-label">CITIZENS</div>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat-block">
+          <div class="stat-val" id="stat-mps">0.0</div>
+          <div class="stat-label">M/SEC</div>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat-block">
+          <div class="stat-val" id="stat-stars" style="color:var(--amber)">⭐0</div>
+          <div class="stat-label">PRESTIGE</div>
+        </div>
+      </div>
+      <button class="prestige-btn locked" id="prestige-btn" onclick="openPrestige()">⭐ PRESTIGE</button>
+    </div>
+
+    <div id="click-area">
+      <div id="golden-melon-btn" onclick="showGoldenOverlay()">🌟</div>
+
+      <div id="progress-wrap">
+        <div id="progress-bar"></div>
+        <div id="progress-label">Road to 1,000 Citizens — 0%</div>
+      </div>
+
+      <div id="char-wrap" onclick="handleClick(event)">
+        <span id="main-char">🍉</span>
+        <div id="char-name">Baby Melon</div>
+        <div id="char-title">SEEDLING</div>
+      </div>
+
+      <div id="combo-display"></div>
+      <div id="milestone-log">Click the melon to begin the UMN!</div>
+    </div>
+
+    <div id="bottom-stats">
+      <div class="bstat">Clicks: <span id="bs-clicks">0</span></div>
+      <div class="bstat">All-time: <span id="bs-total">0</span></div>
+      <div class="bstat">Click power: <span id="bs-power">1</span></div>
+      <div class="bstat">Golden claims: <span id="bs-golden">0</span></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: UPGRADES / ACHIEVEMENTS / STATS -->
+  <div id="panel-right">
+    <div class="rpanel-tabs">
+      <div class="rpanel-tab active" onclick="switchRightTab('upgrades')" id="rtab-upgrades">UPGRADES</div>
+      <div class="rpanel-tab" onclick="switchRightTab('achievements')" id="rtab-achievements">MEDALS</div>
+      <div class="rpanel-tab" onclick="switchRightTab('stats')" id="rtab-stats">STATS</div>
+    </div>
+    <div id="right-content"></div>
+    <div id="news-area">
+      <div id="news-label">📰 UMN DISPATCH</div>
+      <div id="news-ticker">Awaiting news from the Menarch...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let S = {
+  melons:0, totalMelons:0, melonsPerClick:1, melonsPerSec:0,
+  citizens:0, totalClicks:0, gameWon:false, startTime:Date.now(),
+  clickMult:1, buildingMult:1, citizenMult:1,
+  prestigeStars:0, prestigeBonus:1,
+  goldenClaims:0, comboCount:0, comboTimer:null,
+  lastClickTime:0, goldenActive:false, goldenTimer:null,
+  totalGoldenMelons:0, biggestClick:0,
+  achievementsMult:1,
+};
+
+/* ══════════════════════════════════════════════
+   CHARACTERS
+══════════════════════════════════════════════ */
+const CHARS = [
+  {at:0,   e:'🍉', n:'Baby Melon',      t:'SEEDLING'},
+  {at:10,  e:'🌱', n:'Melon Sprout',    t:'YOUNG MELONER'},
+  {at:30,  e:'🐝', n:'Buzz the Bee',    t:'POLLINATOR'},
+  {at:75,  e:'🦡', n:'Honey Badger',    t:'NATIONAL ANIMAL'},
+  {at:150, e:'🌿', n:'Elder Vine',      t:'GROWTH WARDEN'},
+  {at:250, e:'👑', n:'Macsen Jr.',      t:'PRINCE OF MELONS'},
+  {at:400, e:'🏛️', n:'Melon Senator',  t:'DEMOCRATIC VOICE'},
+  {at:600, e:'⚔️', n:'Kayden Guard',   t:'MILITARY CHIEF'},
+  {at:800, e:'🌟', n:'Great Meloner',   t:'HONOURED CITIZEN'},
+  {at:950, e:'🍉', n:'The Menarch',     t:'MACSEN JONES'},
+];
+
+/* ══════════════════════════════════════════════
+   BUILDINGS
+══════════════════════════════════════════════ */
+const BUILDINGS = [
+  {id:'seed',     icon:'🌱', name:'Melon Seed',       desc:'Humble beginning. One melon at a time.',    baseCost:12,    baseMps:0.1,  count:0},
+  {id:'patch',    icon:'🌿', name:'Melon Patch',      desc:'Small UMN plot growing melons daily.',      baseCost:80,    baseMps:0.5,  count:0},
+  {id:'farm',     icon:'🚜', name:'Melon Farm',        desc:'Official UMN agricultural property.',       baseCost:380,   baseMps:2.2,  count:0},
+  {id:'well',     icon:'💧', name:'Melon Well',        desc:'Water straight from the heart of UMN.',    baseCost:1400,  baseMps:7,    count:0},
+  {id:'greenhouse',icon:'🏠',name:'Greenhouse',       desc:'Year-round controlled growing.',            baseCost:4500,  baseMps:20,   count:0},
+  {id:'badger',   icon:'🦡', name:'Honey Badger Den', desc:'National animal guards the harvest.',       baseCost:14000, baseMps:65,   count:0},
+  {id:'factory',  icon:'🏭', name:'Melon Factory',    desc:'Industrial-scale melon processing.',        baseCost:50000, baseMps:200,  count:0},
+  {id:'cathedral',icon:'⛪', name:'Melon Cathedral',  desc:'Blessed by Catholic UMN tradition.',       baseCost:180000,baseMps:650,  count:0},
+  {id:'senate',   icon:'🏛️', name:'Melon Senate',    desc:'Democratic governance boosts yield.',       baseCost:600000,baseMps:2000, count:0},
+  {id:'military', icon:'⚔️', name:'Military HQ',     desc:'Led by Kayden, defending the supply.',     baseCost:2e6,   baseMps:6500, count:0},
+  {id:'palace',   icon:'🏰', name:'Menarch Palace',   desc:"Macsen Jones's seat of power.",            baseCost:8e6,   baseMps:20000,count:0},
+  {id:'satellite',icon:'🛸', name:'Melon Satellite',  desc:'Beams melon energy from orbit.',           baseCost:30e6,  baseMps:70000,count:0},
+];
+
+/* ══════════════════════════════════════════════
+   BOOSTS (time-limited buffs bought with melons)
+══════════════════════════════════════════════ */
+const BOOSTS = [
+  {id:'frenzy',   icon:'⚡', name:'Click Frenzy',     desc:'×10 click power for 30 seconds',  cost:500,   duration:30,  effect:'click10',  active:false, timer:null},
+  {id:'rain',     icon:'🌧️', name:'Melon Rain',       desc:'×5 production for 20 seconds',    cost:2000,  duration:20,  effect:'prod5',    active:false, timer:null},
+  {id:'harvest',  icon:'🌾', name:'Mega Harvest',     desc:'Gain 2 minutes of MPS instantly', cost:8000,  duration:0,   effect:'harvest2m',active:false, timer:null},
+  {id:'surge',    icon:'🔥', name:'Power Surge',      desc:'×20 everything for 10 seconds',   cost:30000, duration:10,  effect:'surge20',  active:false, timer:null},
+  {id:'golden2',  icon:'🌟', name:'Golden Hour',      desc:'2× chance of golden melon x60s',  cost:100000,duration:60,  effect:'goldenhour',active:false,timer:null},
+];
+
+/* ══════════════════════════════════════════════
+   UPGRADES — 30 total, tiered
+══════════════════════════════════════════════ */
+const UPGRADES = [
+  // ── CLICK POWER ──
+  {id:'c1', cat:'click',  icon:'👆', name:'Better Thumbs',     desc:'Click power ×2',                cost:50,      unlockM:20,    bought:false, apply(){S.melonsPerClick*=2;}},
+  {id:'c2', cat:'click',  icon:'💥', name:'Melon Focus',       desc:'Click power ×2',                cost:400,     unlockM:200,   bought:false, apply(){S.melonsPerClick*=2;}},
+  {id:'c3', cat:'click',  icon:'💪', name:'Honoured Grip',     desc:'Click power ×3',                cost:2500,    unlockM:1200,  bought:false, apply(){S.melonsPerClick*=3;}},
+  {id:'c4', cat:'click',  icon:'👑', name:'Menarch Touch',     desc:'Click power ×5',                cost:18000,   unlockM:9000,  bought:false, apply(){S.melonsPerClick*=5;}},
+  {id:'c5', cat:'click',  icon:'🌟', name:'Sacred Squeeze',    desc:'Click power ×10',               cost:120000,  unlockM:60000, bought:false, apply(){S.melonsPerClick*=10;}},
+  {id:'c6', cat:'click',  icon:'☄️', name:'Cosmic Grip',       desc:'Click power ×25',               cost:800000,  unlockM:400000,bought:false, apply(){S.melonsPerClick*=25;}},
+  {id:'c7', cat:'click',  icon:'🌀', name:'Void Squeeze',      desc:'Click power ×50 + combo x2',   cost:5000000, unlockM:2e6,   bought:false, apply(){S.melonsPerClick*=50;S.clickMult*=2;}},
+  // ── BUILDING ──
+  {id:'b1', cat:'build',  icon:'🌱', name:'Fertiliser',        desc:'All buildings ×1.5',            cost:150,     unlockM:80,    bought:false, apply(){S.buildingMult*=1.5;}},
+  {id:'b2', cat:'build',  icon:'☀️', name:'Solar Power',       desc:'All buildings ×2',              cost:900,     unlockM:450,   bought:false, apply(){S.buildingMult*=2;}},
+  {id:'b3', cat:'build',  icon:'🚿', name:'Irrigation',        desc:'All buildings ×2',              cost:5000,    unlockM:2500,  bought:false, apply(){S.buildingMult*=2;}},
+  {id:'b4', cat:'build',  icon:'🧬', name:'Melon Genome',      desc:'All buildings ×3',              cost:30000,   unlockM:15000, bought:false, apply(){S.buildingMult*=3;}},
+  {id:'b5', cat:'build',  icon:'⚗️', name:'Alchemelon',        desc:'All buildings ×3',              cost:150000,  unlockM:75000, bought:false, apply(){S.buildingMult*=3;}},
+  {id:'b6', cat:'build',  icon:'🔬', name:'Quantum Melon',     desc:'All buildings ×5',              cost:1000000, unlockM:500000,bought:false, apply(){S.buildingMult*=5;}},
+  {id:'b7', cat:'build',  icon:'🌌', name:'Dark Matter Farm',  desc:'All buildings ×10',             cost:8000000, unlockM:4e6,   bought:false, apply(){S.buildingMult*=10;}},
+  // ── CITIZEN ──
+  {id:'ci1',cat:'cit',    icon:'📜', name:'UMN Constitution',  desc:'+50 citizens instantly',        cost:8000,    unlockM:4000,  bought:false, apply(){S.citizens=Math.min(S.citizens+50,999);}},
+  {id:'ci2',cat:'cit',    icon:'🏅', name:'Melon of Honour',   desc:'Citizens accumulate 2× faster', cost:50000,   unlockM:25000, bought:false, apply(){S.citizenMult*=2;}},
+  {id:'ci3',cat:'cit',    icon:'🇺🇳', name:'Int\'l Recognition',desc:'+100 citizens + 3× citizen rate',cost:300000, unlockM:150000,bought:false, apply(){S.citizens=Math.min(S.citizens+100,999);S.citizenMult*=3;}},
+  {id:'ci4',cat:'cit',    icon:'🌍', name:'World Melon Summit',desc:'Citizens accumulate 5× faster', cost:2000000, unlockM:1e6,   bought:false, apply(){S.citizenMult*=5;}},
+  // ── SPECIAL ──
+  {id:'s1', cat:'special',icon:'🎵', name:'Melon Toe Pens',    desc:'National anthem: MPS ×2',       cost:25000,   unlockM:12000, bought:false, apply(){S.buildingMult*=2;}},
+  {id:'s2', cat:'special',icon:'🦡', name:'Badger Army',       desc:'MPS ×1.5 + click ×2',          cost:80000,   unlockM:40000, bought:false, apply(){S.buildingMult*=1.5;S.melonsPerClick*=2;}},
+  {id:'s3', cat:'special',icon:'🎪', name:'Melon Festival',    desc:'All multipliers ×1.5 for 24h', cost:200000,  unlockM:100000,bought:false, apply(){S.buildingMult*=1.5;S.clickMult*=1.5;}},
+  {id:'s4', cat:'special',icon:'🛡️', name:'Kayden\'s Shield',  desc:'Buildings never decay, ×2 MPS',cost:750000,  unlockM:375000,bought:false, apply(){S.buildingMult*=2;}},
+  {id:'s5', cat:'special',icon:'🌈', name:'Rainbow Harvest',   desc:'×3 everything',                cost:5000000, unlockM:2.5e6, bought:false, apply(){S.buildingMult*=3;S.clickMult*=3;}},
+  // ── PRESTIGE PERKS (unlock after 1st prestige) ──
+  {id:'p1', cat:'prestige',icon:'⭐', name:'Star Power I',      desc:'Prestige bonus ×1.5 (stacks)', cost:500000,  unlockM:250000,unlockStars:1,bought:false,apply(){S.prestigeBonus*=1.5;recalcPrestige();}},
+  {id:'p2', cat:'prestige',icon:'🌟', name:'Star Power II',     desc:'Prestige bonus ×2 (stacks)',   cost:3000000, unlockM:1.5e6, unlockStars:2,bought:false,apply(){S.prestigeBonus*=2;recalcPrestige();}},
+  {id:'p3', cat:'prestige',icon:'💫', name:'Stellar Forge',     desc:'Each star now gives ×50%',     cost:10000000,unlockM:5e6,   unlockStars:3,bought:false,apply(){S.prestigeBonus*=2.5;recalcPrestige();}},
+  // ── LATE GAME ──
+  {id:'l1', cat:'late',   icon:'🏆', name:'UMN World Order',   desc:'MPS ×4, clicks ×4',            cost:20000000,unlockM:10e6,  bought:false, apply(){S.buildingMult*=4;S.melonsPerClick*=4;}},
+  {id:'l2', cat:'late',   icon:'🌠', name:'Melon Singularity', desc:'All multipliers ×10',           cost:100000000,unlockM:50e6, bought:false, apply(){S.buildingMult*=10;S.clickMult*=10;}},
+  {id:'l3', cat:'late',   icon:'♾️', name:'Infinite Vine',     desc:'Citizens cap raised to 2000',  cost:500000000,unlockM:250e6,bought:false, apply(){CITIZEN_CAP=2000;}},
+];
+
+let CITIZEN_CAP = 1000;
+
+/* ══════════════════════════════════════════════
+   ACHIEVEMENTS
+══════════════════════════════════════════════ */
+const ACHIEVEMENTS = [
+  {id:'a1', icon:'🌱', name:'First Seed',       desc:'Buy your first building',          bonus:'+5% MPS',  multKey:'buildingMult', mult:1.05, check:()=>BUILDINGS.some(b=>b.count>0), earned:false},
+  {id:'a2', icon:'🖱️', name:'First Click',      desc:'Click the melon once',             bonus:'+5% clicks',multKey:'clickMult',   mult:1.05, check:()=>S.totalClicks>=1,             earned:false},
+  {id:'a3', icon:'💯', name:'100 Clicks',        desc:'Click 100 times',                  bonus:'+10% clicks',multKey:'clickMult',  mult:1.10, check:()=>S.totalClicks>=100,           earned:false},
+  {id:'a4', icon:'🔥', name:'1K Clicks',         desc:'Click 1,000 times',                bonus:'+15% clicks',multKey:'clickMult',  mult:1.15, check:()=>S.totalClicks>=1000,          earned:false},
+  {id:'a5', icon:'👆', name:'10K Clicks',        desc:'Click 10,000 times',               bonus:'+25% clicks',multKey:'clickMult',  mult:1.25, check:()=>S.totalClicks>=10000,         earned:false},
+  {id:'a6', icon:'🍉', name:'First Citizen',     desc:'Recruit your first citizen',       bonus:'+5% citizens',multKey:'citizenMult',mult:1.05,check:()=>S.citizens>=1,               earned:false},
+  {id:'a7', icon:'🏘️', name:'Small Town',        desc:'Reach 50 citizens',                bonus:'+10% MPS',  multKey:'buildingMult',mult:1.10, check:()=>S.citizens>=50,              earned:false},
+  {id:'a8', icon:'🌆', name:'Growing City',      desc:'Reach 200 citizens',               bonus:'+15% MPS',  multKey:'buildingMult',mult:1.15, check:()=>S.citizens>=200,             earned:false},
+  {id:'a9', icon:'🌟', name:'Golden Finder',     desc:'Claim a Golden Melon',             bonus:'+10% all',  multKey:'buildingMult',mult:1.10, check:()=>S.goldenClaims>=1,           earned:false},
+  {id:'a10',icon:'🌟', name:'Golden Addict',     desc:'Claim 10 Golden Melons',           bonus:'+20% all',  multKey:'buildingMult',mult:1.20, check:()=>S.goldenClaims>=10,          earned:false},
+  {id:'a11',icon:'🏭', name:'Industrialist',     desc:'Own 10 total buildings',           bonus:'+10% MPS',  multKey:'buildingMult',mult:1.10, check:()=>BUILDINGS.reduce((a,b)=>a+b.count,0)>=10,earned:false},
+  {id:'a12',icon:'🏙️', name:'Mega Empire',       desc:'Own 50 total buildings',           bonus:'+25% MPS',  multKey:'buildingMult',mult:1.25, check:()=>BUILDINGS.reduce((a,b)=>a+b.count,0)>=50,earned:false},
+  {id:'a13',icon:'💰', name:'First Thousand',    desc:'Earn 1,000 melons',                bonus:'+5% all',   multKey:'buildingMult',mult:1.05, check:()=>S.totalMelons>=1000,          earned:false},
+  {id:'a14',icon:'💎', name:'Million Club',      desc:'Earn 1,000,000 melons',            bonus:'+15% all',  multKey:'buildingMult',mult:1.15, check:()=>S.totalMelons>=1e6,           earned:false},
+  {id:'a15',icon:'🎖️', name:'Prestige I',        desc:'Prestige for the first time',      bonus:'+50% perm', multKey:'prestigeBonus',mult:1.50,check:()=>S.prestigeStars>=1,          earned:false},
+  {id:'a16',icon:'⭐', name:'Prestige III',       desc:'Prestige 3 times',                 bonus:'+100% perm',multKey:'prestigeBonus',mult:2.0, check:()=>S.prestigeStars>=3,          earned:false},
+  {id:'a17',icon:'🎵', name:'Melon Anthem',      desc:'Buy Melon Toe Pens upgrade',       bonus:'+10% MPS',  multKey:'buildingMult',mult:1.10, check:()=>UPGRADES.find(u=>u.id==='s1').bought,earned:false},
+  {id:'a18',icon:'⚡', name:'Combo King',        desc:'Reach a x20 combo',                bonus:'+30% clicks',multKey:'clickMult',  mult:1.30, check:()=>S.comboCount>=20,            earned:false},
+];
+
+/* ══════════════════════════════════════════════
+   MILESTONES
+══════════════════════════════════════════════ */
+const MILESTONES = [
+  {c:1,   t:'🌱 First citizen joins the UMN!'},
+  {c:10,  t:'👥 10 Meloners! A village rises!'},
+  {c:25,  t:'🐝 25 citizens! The bees approve!'},
+  {c:50,  t:'🏘️ 50 citizens! A real town!'},
+  {c:100, t:'🌆 100 Meloners! UMN is GROWING!'},
+  {c:200, t:'🏛️ 200! The Senate is called!'},
+  {c:300, t:'⚔️ 300! Kayden mobilises the army!'},
+  {c:500, t:'🌟 500! Half a nation!'},
+  {c:700, t:'👑 700! The Menarch is watching!'},
+  {c:800, t:'🏆 800! Empire of Melons!'},
+  {c:900, t:'🍉 900! So close to destiny!'},
+  {c:990, t:'💥 990! ONE FINAL PUSH!'},
+];
+const reachedM = new Set();
+
+/* ══════════════════════════════════════════════
+   GOLDEN MELON
+══════════════════════════════════════════════ */
+const GOLDEN_EVENTS = [
+  {desc:'The Golden Melon rains <b>10 minutes</b> of MPS!',     apply(){S.melons+=S.melonsPerSec*600;S.totalMelons+=S.melonsPerSec*600;}},
+  {desc:'Golden Frenzy! Click power ×50 for 30 seconds!',        apply(){let m=S.clickMult;S.clickMult*=50;setTimeout(()=>{S.clickMult=m;renderStats();},30000);}},
+  {desc:'Instant 500 citizens from the Golden Melon!',           apply(){S.citizens=Math.min(S.citizens+500,CITIZEN_CAP);}},
+  {desc:'Golden Production! MPS ×10 for 20 seconds!',            apply(){let m=S.buildingMult;S.buildingMult*=10;recalc();setTimeout(()=>{S.buildingMult=m;recalc();},20000);}},
+  {desc:'The Golden Melon grants <b>1,000,000 melons</b>!',      apply(){S.melons+=1000000;S.totalMelons+=1000000;}},
+];
+
+/* ══════════════════════════════════════════════
+   NEWS
+══════════════════════════════════════════════ */
+const NEWS=[
+  'The Great Menarch Macsen Jones inspects this year\'s crop.',
+  'UMN celebrates National Day — May 3rd festivities planned.',
+  'Honey badger spotted near the eastern melon patch.',
+  '"Melon Toe Pens" performed live at the Senate opening.',
+  'Kayden Miller Lloyd leads a military parade across all 11 properties.',
+  'Digital citizenship documents issued to new Great Meloners.',
+  'The Melon of Honour awarded at the annual UMN ceremony.',
+  'UMN green-and-red flag raised over the Menarch Palace.',
+  'Catholic melon blessing at the UMN Cathedral draws thousands.',
+  'UMN currency development ongoing; launch date still unconfirmed.',
+  'Citizens now officially titled "The Great Meloners" or "Melonish."',
+  'New property recognised — UMN now spans 11 territories.',
+  'International observers acknowledge UMN\'s growing sovereignty.',
+  'Seven founding stars honoured on the UMN national flag.',
+  'UMN founded in peaceful separation from Wales — history celebrated.',
+  'Medical and police citizen ranks formally registered in UMN law.',
+  'The UMN melon export quota reaches an all-time high this season.',
+  'Prime agricultural land designated for the new Greenhouse District.',
+];
+let newsIdx=0;
+
+/* ══════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════ */
+let leftTab='buildings', rightTab='upgrades';
+function switchLeftTab(t){
+  leftTab=t;
+  document.getElementById('buildings-content').style.display=t==='buildings'?'':'none';
+  document.getElementById('boosts-content').style.display=t==='boosts'?'':'none';
+  document.getElementById('ltab-buildings').classList.toggle('active',t==='buildings');
+  document.getElementById('ltab-boosts').classList.toggle('active',t==='boosts');
+}
+function switchRightTab(t){
+  rightTab=t;
+  ['upgrades','achievements','stats'].forEach(n=>document.getElementById('rtab-'+n).classList.toggle('active',n===t));
+  renderRightPanel();
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+function init(){
+  buildBuildingsPanel();
+  buildBoostsPanel();
+  renderRightPanel();
+  renderAll();
+  spawnParticles();
+  setInterval(gameTick, 100);
+  setInterval(renderRightPanel, 1500);
+  setInterval(rotateNews, 6500);
+  setInterval(maybeSpawnGolden, 8000);
+  rotateNews();
+}
+
+function buildBuildingsPanel(){
+  const el=document.getElementById('buildings-content');
+  el.innerHTML='';
+  BUILDINGS.forEach(b=>{
+    const d=document.createElement('div');
+    d.className='building-item locked';d.id='bi-'+b.id;
+    d.innerHTML=`
+      <div class="bi-top">
+        <span class="bi-icon">${b.icon}</span>
+        <span class="bi-name">${b.name}</span>
+        <span class="bi-count" id="bic-${b.id}">0</span>
+      </div>
+      <div class="bi-desc">${b.desc}</div>
+      <div class="bi-cost">🍉 <span id="bicos-${b.id}">${fmt(b.baseCost)}</span>
+        <span class="bi-mps">${b.baseMps}/s each</span>
+      </div>
+      <div class="bi-progress"><div class="bi-progress-bar" id="bipb-${b.id}" style="width:0%"></div></div>`;
+    d.onclick=()=>buyBuilding(b);
+    el.appendChild(d);
+  });
+}
+
+function buildBoostsPanel(){
+  const el=document.getElementById('boosts-content');
+  el.innerHTML='<div style="padding:4px 0 8px;font-family:Bebas Neue,cursive;font-size:10px;letter-spacing:2px;color:var(--muted2);">BUY A TEMPORARY BOOST</div>';
+  BOOSTS.forEach(bst=>{
+    const d=document.createElement('div');
+    d.className='building-item';d.id='boost-'+bst.id;
+    const durText=bst.duration>0?` (${bst.duration}s)`:'';
+    d.innerHTML=`
+      <div class="bi-top">
+        <span class="bi-icon">${bst.icon}</span>
+        <span class="bi-name">${bst.name}</span>
+        <span class="bi-count" id="boost-active-${bst.id}" style="font-size:10px;color:var(--lime)"></span>
+      </div>
+      <div class="bi-desc">${bst.desc}${durText}</div>
+      <div class="bi-cost">🍉 <span>${fmt(bst.cost)}</span></div>`;
+    d.onclick=()=>buyBoost(bst);
+    el.appendChild(d);
+  });
+}
+
+/* ══════════════════════════════════════════════
+   COST FORMULA
+══════════════════════════════════════════════ */
+function getCost(b){return Math.ceil(b.baseCost*Math.pow(1.15,b.count));}
+
+/* ══════════════════════════════════════════════
+   BUY BUILDING
+══════════════════════════════════════════════ */
+function buyBuilding(b){
+  const cost=getCost(b);
+  if(S.melons<cost){showToast('Not enough melons!','');return;}
+  S.melons-=cost;b.count++;
+  recalc();updateBuildingUI(b);renderStats();checkAchievements();
+  showToast(`${b.icon} ${b.name} built!`,'good');
+}
+
+/* ══════════════════════════════════════════════
+   BUY BOOST
+══════════════════════════════════════════════ */
+function buyBoost(bst){
+  if(bst.active){showToast('Already active!','');return;}
+  if(S.melons<bst.cost){showToast('Not enough melons!','');return;}
+  S.melons-=bst.cost;
+  bst.active=true;
+  applyBoostEffect(bst);
+  const activeEl=document.getElementById('boost-active-'+bst.id);
+  if(bst.duration>0){
+    let rem=bst.duration;
+    if(activeEl)activeEl.textContent=rem+'s';
+    bst.timer=setInterval(()=>{
+      rem--;
+      if(activeEl)activeEl.textContent=rem>0?rem+'s':'';
+      if(rem<=0){clearInterval(bst.timer);bst.active=false;undoBoostEffect(bst);}
+    },1000);
+  }else{
+    bst.active=false;
+    if(activeEl)activeEl.textContent='';
+  }
+  renderStats();
+  showToast(`${bst.icon} ${bst.name} activated!`,'great');
+}
+
+// Temporary multipliers stored here
+const _boostMults={};
+function applyBoostEffect(bst){
+  if(bst.effect==='click10'){_boostMults[bst.id]=10;S.clickMult*=10;}
+  else if(bst.effect==='prod5'){_boostMults[bst.id]=5;S.buildingMult*=5;recalc();}
+  else if(bst.effect==='harvest2m'){S.melons+=S.melonsPerSec*120;S.totalMelons+=S.melonsPerSec*120;}
+  else if(bst.effect==='surge20'){_boostMults[bst.id]=20;S.clickMult*=20;S.buildingMult*=20;recalc();}
+  else if(bst.effect==='goldenhour'){_boostMults[bst.id]='goldenhour';}
+}
+function undoBoostEffect(bst){
+  if(bst.effect==='click10'){S.clickMult/=10;}
+  else if(bst.effect==='prod5'){S.buildingMult/=5;recalc();}
+  else if(bst.effect==='surge20'){S.clickMult/=20;S.buildingMult/=20;recalc();}
+  delete _boostMults[bst.id];
+}
+
+/* ══════════════════════════════════════════════
+   BUY UPGRADE
+══════════════════════════════════════════════ */
+function buyUpgrade(u){
+  if(u.bought)return;
+  if(u.unlockStars&&S.prestigeStars<u.unlockStars){showToast('Need more Prestige Stars!','');return;}
+  if(S.totalMelons<u.unlockM){showToast('Keep playing to unlock!','');return;}
+  if(S.melons<u.cost){showToast('Not enough melons!','');return;}
+  S.melons-=u.cost;u.bought=true;u.apply();
+  recalc();renderStats();checkAchievements();
+  renderRightPanel();
+  showToast(`⬆️ ${u.name} unlocked!`,'great');
+}
+
+/* ══════════════════════════════════════════════
+   RECALC
+══════════════════════════════════════════════ */
+function recalc(){
+  S.melonsPerSec=0;
+  BUILDINGS.forEach(b=>{S.melonsPerSec+=b.baseMps*b.count;});
+  S.melonsPerSec*=S.buildingMult*S.prestigeBonus*S.achievementsMult;
+}
+function recalcPrestige(){
+  // prestige bonus is already updated; just recalc
+  recalc();
+}
+
+/* ══════════════════════════════════════════════
+   CLICK HANDLER + COMBO
+══════════════════════════════════════════════ */
+function handleClick(e){
+  if(S.gameWon)return;
+  const now=Date.now();
+  if(now-S.lastClickTime<800){
+    S.comboCount=Math.min(S.comboCount+1,100);
+  } else {
+    S.comboCount=1;
+  }
+  S.lastClickTime=now;
+  clearTimeout(S.comboTimer);
+  S.comboTimer=setTimeout(()=>{S.comboCount=0;updateComboDisplay();},2000);
+  updateComboDisplay();
+
+  const comboBonus=1+Math.floor(S.comboCount/5)*0.25;
+  const gained=Math.floor(S.melonsPerClick*S.clickMult*S.prestigeBonus*S.achievementsMult*comboBonus);
+  if(gained>S.biggestClick)S.biggestClick=gained;
+  S.melons+=gained;S.totalMelons+=gained;S.totalClicks++;
+
+  // Float pop
+  const wrap=document.getElementById('char-wrap');
+  const rect=wrap.getBoundingClientRect();
+  const pop=document.createElement('div');
+  pop.className='click-pop';
+  pop.textContent='+'+fmt(gained);
+  pop.style.left=(e.clientX-rect.left-30)+'px';
+  pop.style.top=(e.clientY-rect.top-20)+'px';
+  wrap.appendChild(pop);
+  setTimeout(()=>pop.remove(),900);
+
+  // Bounce
+  const ch=document.getElementById('main-char');
+  ch.classList.remove('pop');void ch.offsetWidth;ch.classList.add('pop');
+  setTimeout(()=>ch.classList.remove('pop'),120);
+
+  updateCitizens();renderStats();checkAchievements();
+}
+
+function updateComboDisplay(){
+  const el=document.getElementById('combo-display');
+  if(S.comboCount>=5){
+    const bonus=1+Math.floor(S.comboCount/5)*0.25;
+    el.textContent=`COMBO ×${S.comboCount} → ${bonus.toFixed(2)}× CLICK BONUS`;
+    el.style.color=S.comboCount>=20?'var(--lime)':S.comboCount>=10?'var(--gold)':'var(--amber)';
+  } else el.textContent='';
+}
+
+/* ══════════════════════════════════════════════
+   GOLDEN MELON
+══════════════════════════════════════════════ */
+let _goldenEvent=null;
+function maybeSpawnGolden(){
+  if(S.gameWon||S.goldenActive)return;
+  const chance=S.totalMelons<100?0:(_boostMults['golden2']?0.25:0.06);
+  if(Math.random()<chance){
+    S.goldenActive=true;
+    document.getElementById('golden-melon-btn').style.display='block';
+    S.goldenTimer=setTimeout(()=>{
+      S.goldenActive=false;
+      document.getElementById('golden-melon-btn').style.display='none';
+    },12000);
+  }
+}
+function showGoldenOverlay(){
+  if(!S.goldenActive)return;
+  clearTimeout(S.goldenTimer);
+  S.goldenActive=false;
+  document.getElementById('golden-melon-btn').style.display='none';
+  _goldenEvent=GOLDEN_EVENTS[Math.floor(Math.random()*GOLDEN_EVENTS.length)];
+  document.getElementById('golden-desc').innerHTML='A rare Golden Melon has appeared!<br>'+_goldenEvent.desc;
+  document.getElementById('golden-overlay').classList.add('show');
+}
+function claimGolden(){
+  document.getElementById('golden-overlay').classList.remove('show');
+  if(_goldenEvent){_goldenEvent.apply();_goldenEvent=null;}
+  S.goldenClaims++;S.totalGoldenMelons++;
+  updateCitizens();renderStats();checkAchievements();
+  showToast('🌟 Golden Melon claimed!','golden');
+}
+
+/* ══════════════════════════════════════════════
+   GAME TICK
+══════════════════════════════════════════════ */
+function gameTick(){
+  if(S.gameWon)return;
+  const g=S.melonsPerSec/10;
+  S.melons+=g;S.totalMelons+=g;
+  updateCitizens();renderStats();
+  refreshBuildingsUI();
+}
+
+/* ══════════════════════════════════════════════
+   CITIZENS
+══════════════════════════════════════════════ */
+function updateCitizens(){
+  const target=Math.floor(S.totalMelons/500*S.citizenMult*S.prestigeBonus);
+  if(target>S.citizens){
+    S.citizens=Math.min(target,CITIZEN_CAP);
+    checkMilestones();
+    if(S.citizens>=CITIZEN_CAP&&!S.gameWon)triggerWin();
+  }
+}
+
+function checkMilestones(){
+  MILESTONES.forEach(m=>{
+    if(S.citizens>=m.c&&!reachedM.has(m.c)){
+      reachedM.add(m.c);
+      showMilestonePopup(m.t);
+      document.getElementById('milestone-log').textContent=m.t;
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════
+   ACHIEVEMENTS
+══════════════════════════════════════════════ */
+function checkAchievements(){
+  let changed=false;
+  ACHIEVEMENTS.forEach(a=>{
+    if(!a.earned&&a.check()){
+      a.earned=true;changed=true;
+      // Apply multiplier
+      if(a.multKey==='buildingMult')S.buildingMult*=a.mult;
+      else if(a.multKey==='clickMult')S.clickMult*=a.mult;
+      else if(a.multKey==='citizenMult')S.citizenMult*=a.mult;
+      else if(a.multKey==='prestigeBonus'){S.prestigeBonus*=a.mult;}
+      recalc();
+      showToast(`🏅 Achievement: ${a.name}!`,'epic');
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════
+   PRESTIGE
+══════════════════════════════════════════════ */
+function openPrestige(){
+  if(S.totalMelons<1e6){showToast('Need 1,000,000 total melons to prestige!','');return;}
+  const nextStar=S.prestigeStars+1;
+  document.getElementById('prestige-reward-text').textContent=`⭐ Star #${nextStar} — +25% permanent bonus (total: ×${(1.25**(nextStar)).toFixed(2)})`;
+  document.getElementById('prestige-screen').classList.add('show');
+}
+function closePrestige(){document.getElementById('prestige-screen').classList.remove('show');}
+function confirmPrestige(){
+  document.getElementById('prestige-screen').classList.remove('show');
+  S.prestigeStars++;
+  S.prestigeBonus=Math.pow(1.25,S.prestigeStars);
+  // Reset core state but keep stars, upgrades
+  S.melons=0;S.totalMelons=0;S.melonsPerClick=1;S.melonsPerSec=0;
+  S.citizens=0;S.clickMult=1;S.buildingMult=1;S.citizenMult=1;
+  S.totalClicks=0;S.startTime=Date.now();S.comboCount=0;S.goldenClaims=0;
+  BUILDINGS.forEach(b=>b.count=0);
+  UPGRADES.forEach(u=>{if(!u.id.startsWith('p'))u.bought=false;u.id.startsWith('p')&&(u.bought=false);});
+  // Reset ALL upgrades for clean state
+  UPGRADES.forEach(u=>u.bought=false);
+  reachedM.clear();
+  ACHIEVEMENTS.forEach(a=>a.earned=false);
+  // recalculate achievement mult baseline
+  S.achievementsMult=1;
+  recalc();
+  buildBuildingsPanel();buildBoostsPanel();
+  renderAll();renderRightPanel();
+  showToast(`⭐ Prestige! You now have ${S.prestigeStars} star(s)!`,'epic');
+  checkPrestigeBtn();
+}
+function checkPrestigeBtn(){
+  const btn=document.getElementById('prestige-btn');
+  if(S.totalMelons>=1e6){btn.classList.remove('locked');}
+  else{btn.classList.add('locked');}
+}
+
+/* ══════════════════════════════════════════════
+   CHARACTER EVOLUTION
+══════════════════════════════════════════════ */
+function updateCharacter(){
+  let ch=CHARS[0];
+  CHARS.forEach(c=>{if(S.citizens>=c.at)ch=c;});
+  document.getElementById('main-char').textContent=ch.e;
+  document.getElementById('char-name').textContent=ch.n;
+  document.getElementById('char-title').textContent=ch.t;
+}
+
+/* ══════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════ */
+function fmt(n){
+  if(n>=1e15)return(n/1e15).toFixed(2)+'Qu';
+  if(n>=1e12)return(n/1e12).toFixed(2)+'T';
+  if(n>=1e9)return(n/1e9).toFixed(2)+'B';
+  if(n>=1e6)return(n/1e6).toFixed(2)+'M';
+  if(n>=1e3)return(n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toString();
+}
+
+function renderStats(){
+  document.getElementById('stat-melons').textContent=fmt(S.melons);
+  document.getElementById('stat-citizens').textContent=fmt(S.citizens);
+  document.getElementById('stat-mps').textContent=fmt(S.melonsPerSec);
+  document.getElementById('stat-stars').textContent='⭐'+S.prestigeStars;
+  document.getElementById('bs-clicks').textContent=fmt(S.totalClicks);
+  document.getElementById('bs-total').textContent=fmt(S.totalMelons);
+  document.getElementById('bs-power').textContent=fmt(S.melonsPerClick*S.clickMult);
+  document.getElementById('bs-golden').textContent=S.goldenClaims;
+  const pct=Math.min(S.citizens/CITIZEN_CAP*100,100);
+  document.getElementById('progress-bar').style.width=pct+'%';
+  document.getElementById('progress-label').textContent=`Road to ${CITIZEN_CAP} Citizens — ${Math.floor(pct)}%  (${S.citizens}/${CITIZEN_CAP})`;
+  checkPrestigeBtn();
+  updateCharacter();
+}
+
+function renderAll(){renderStats();}
+
+function updateBuildingUI(b){
+  document.getElementById('bic-'+b.id).textContent=b.count;
+  document.getElementById('bicos-'+b.id).textContent=fmt(getCost(b));
+}
+
+function refreshBuildingsUI(){
+  BUILDINGS.forEach(b=>{
+    const el=document.getElementById('bi-'+b.id);
+    if(!el)return;
+    const cost=getCost(b);
+    el.classList.toggle('can-afford',S.melons>=cost);
+    el.classList.toggle('locked',S.totalMelons<b.baseCost*0.5&&b.count===0);
+    document.getElementById('bic-'+b.id).textContent=b.count;
+    document.getElementById('bicos-'+b.id).textContent=fmt(cost);
+    // progress to next building (next 10)
+    const pctNext=(b.count%10)/10*100;
+    const pbEl=document.getElementById('bipb-'+b.id);
+    if(pbEl)pbEl.style.width=pctNext+'%';
+  });
+}
+
+/* ══════════════════════════════════════════════
+   RIGHT PANEL RENDER
+══════════════════════════════════════════════ */
+function renderRightPanel(){
+  const el=document.getElementById('right-content');
+  if(rightTab==='upgrades'){
+    el.innerHTML='';
+    UPGRADES.forEach(u=>{
+      const locked=S.totalMelons<u.unlockM||(u.unlockStars&&S.prestigeStars<u.unlockStars);
+      const canAfford=S.melons>=u.cost&&!locked;
+      const d=document.createElement('div');
+      d.className='upg-item'+(u.bought?' bought':locked?' locked':canAfford?' can-afford':'');
+      d.innerHTML=`<span class="upg-icon">${u.icon}</span>
+        <div class="upg-info">
+          <div class="upg-name">${u.name}</div>
+          <div class="upg-desc">${u.desc}</div>
+          ${!u.bought?`<div class="upg-cost">🍉 ${fmt(u.cost)}</div>`:''}
+        </div>`;
+      if(!u.bought)d.onclick=()=>buyUpgrade(u);
+      el.appendChild(d);
+    });
+  } else if(rightTab==='achievements'){
+    el.innerHTML='';
+    ACHIEVEMENTS.forEach(a=>{
+      const d=document.createElement('div');
+      d.className='ach-item'+(a.earned?' earned':'');
+      d.innerHTML=`<span class="ach-icon">${a.icon}</span>
+        <div>
+          <div class="ach-name">${a.name}</div>
+          <div class="ach-desc">${a.desc}</div>
+          <div class="ach-bonus">${a.bonus}</div>
+        </div>`;
+      el.appendChild(d);
+    });
+  } else if(rightTab==='stats'){
+    const elapsed=Math.floor((Date.now()-S.startTime)/1000);
+    const mins=Math.floor(elapsed/60),secs=elapsed%60;
+    const achCount=ACHIEVEMENTS.filter(a=>a.earned).length;
+    const bldTotal=BUILDINGS.reduce((a,b)=>a+b.count,0);
+    el.innerHTML=`
+      <div class="stats-section-head">ECONOMY</div>
+      <div class="stat-row"><span class="stat-row-label">Total Melons</span><span class="stat-row-val">${fmt(S.totalMelons)}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Melons/sec</span><span class="stat-row-val">${fmt(S.melonsPerSec)}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Click Power</span><span class="stat-row-val">${fmt(S.melonsPerClick*S.clickMult)}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Best Click</span><span class="stat-row-val">${fmt(S.biggestClick)}</span></div>
+      <div class="stats-section-head">NATION</div>
+      <div class="stat-row"><span class="stat-row-label">Citizens</span><span class="stat-row-val">${S.citizens}/${CITIZEN_CAP}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Buildings</span><span class="stat-row-val">${bldTotal}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Total Clicks</span><span class="stat-row-val">${fmt(S.totalClicks)}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Golden Melons</span><span class="stat-row-val">${S.goldenClaims}</span></div>
+      <div class="stats-section-head">PRESTIGE</div>
+      <div class="stat-row"><span class="stat-row-label">Stars</span><span class="stat-row-val">⭐${S.prestigeStars}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Prestige Bonus</span><span class="stat-row-val">×${S.prestigeBonus.toFixed(2)}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Build Mult</span><span class="stat-row-val">×${S.buildingMult.toFixed(1)}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Click Mult</span><span class="stat-row-val">×${S.clickMult.toFixed(1)}</span></div>
+      <div class="stats-section-head">META</div>
+      <div class="stat-row"><span class="stat-row-label">Achievements</span><span class="stat-row-val">${achCount}/${ACHIEVEMENTS.length}</span></div>
+      <div class="stat-row"><span class="stat-row-label">Time Played</span><span class="stat-row-val">${mins}m ${secs}s</span></div>
+    `;
+  }
+}
+
+/* ══════════════════════════════════════════════
+   WIN
+══════════════════════════════════════════════ */
+function triggerWin(){
+  S.gameWon=true;
+  const elapsed=Math.floor((Date.now()-S.startTime)/1000);
+  const m=Math.floor(elapsed/60),sec=elapsed%60;
+  document.getElementById('win-stats').innerHTML=`
+    <div class="win-stat"><div class="win-stat-val">${fmt(S.totalMelons)}</div><div class="win-stat-label">TOTAL MELONS</div></div>
+    <div class="win-stat"><div class="win-stat-val">${fmt(S.totalClicks)}</div><div class="win-stat-label">TOTAL CLICKS</div></div>
+    <div class="win-stat"><div class="win-stat-val">${fmt(S.melonsPerSec)}</div><div class="win-stat-label">PEAK MPS</div></div>
+    <div class="win-stat"><div class="win-stat-val">${m}m ${sec}s</div><div class="win-stat-label">TIME PLAYED</div></div>
+    <div class="win-stat"><div class="win-stat-val">⭐${S.prestigeStars}</div><div class="win-stat-label">PRESTIGE STARS</div></div>
+    <div class="win-stat"><div class="win-stat-val">${ACHIEVEMENTS.filter(a=>a.earned).length}/${ACHIEVEMENTS.length}</div><div class="win-stat-label">ACHIEVEMENTS</div></div>
+  `;
+  document.getElementById('win-screen').classList.add('show');
+}
+
+function restartGame(){
+  Object.assign(S,{
+    melons:0,totalMelons:0,melonsPerClick:1,melonsPerSec:0,
+    citizens:0,totalClicks:0,gameWon:false,startTime:Date.now(),
+    clickMult:1,buildingMult:1,citizenMult:1,
+    prestigeStars:0,prestigeBonus:1,
+    goldenClaims:0,comboCount:0,comboTimer:null,
+    lastClickTime:0,goldenActive:false,goldenTimer:null,
+    totalGoldenMelons:0,biggestClick:0,achievementsMult:1,
+  });
+  CITIZEN_CAP=1000;
+  BUILDINGS.forEach(b=>b.count=0);
+  UPGRADES.forEach(u=>u.bought=false);
+  ACHIEVEMENTS.forEach(a=>a.earned=false);
+  BOOSTS.forEach(b=>{b.active=false;clearInterval(b.timer);});
+  reachedM.clear();
+  recalc();
+  document.getElementById('win-screen').classList.remove('show');
+  document.getElementById('milestone-log').textContent='Click the melon to begin the UMN!';
+  buildBuildingsPanel();buildBoostsPanel();renderAll();renderRightPanel();
+}
+
+/* ══════════════════════════════════════════════
+   TOAST & POPUP
+══════════════════════════════════════════════ */
+function showToast(msg,type='good'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='show '+(type||'');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.className='',2400);
+}
+function showMilestonePopup(text){
+  const p=document.getElementById('milestone-popup');
+  p.textContent=text;p.classList.add('show');
+  clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('show'),3500);
+}
+
+/* ══════════════════════════════════════════════
+   NEWS
+══════════════════════════════════════════════ */
+function rotateNews(){
+  document.getElementById('news-ticker').textContent=NEWS[newsIdx%NEWS.length];
+  newsIdx++;
+}
+
+/* ══════════════════════════════════════════════
+   PARTICLES
+══════════════════════════════════════════════ */
+const PS=['🍉','🌱','💧','🌿','🍈','⭐'];
+function spawnParticles(){for(let i=0;i<10;i++)setTimeout(spawnParticle,i*900);}
+function spawnParticle(){
+  const p=document.getElementById('particles');
+  const el=document.createElement('span');
+  el.textContent=PS[Math.floor(Math.random()*PS.length)];
+  el.style.cssText=`left:${Math.random()*100}%;bottom:-30px;animation-duration:${14+Math.random()*18}s;animation-delay:0s;font-size:${10+Math.random()*16}px;`;
+  p.appendChild(el);
+  setTimeout(()=>el.remove(),32000);
+  setTimeout(spawnParticle,1400+Math.random()*800);
+}
+
+init();
+</script>
+</body>
+</html>
